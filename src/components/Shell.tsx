@@ -8,6 +8,7 @@ import Logo from "./Logo";
 import { NAV } from "./nav";
 import { useApp } from "./Providers";
 import BookmarksDrawer from "./BookmarksDrawer";
+import AppSync from "./AppSync";
 import DisplaySettings from "./DisplaySettings";
 import ThemeToggle from "./ThemeToggle";
 import AdminAccess from "./AdminAccess";
@@ -131,6 +132,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
       <BookmarksDrawer />
+      <AppSync />
     </LayoutGroup>
   );
 }

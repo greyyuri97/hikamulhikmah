@@ -214,11 +214,23 @@ function toRow(key: SheetKey, data: Record<string, unknown>) {
   return SHEETS[key].headers.map((h) => (data[h] === undefined || data[h] === null ? "" : String(data[h])));
 }
 
+/** Pages that show each tab's data (Home shows counts + "Terkini" for all of them). */
+const PATHS_FOR: Record<SheetKey, string[]> = {
+  bukhari: ["/", "/dars-bukhari"],
+  muslim: ["/", "/dars-muslim"],
+  fawaid: ["/", "/fawaid-zahabiyyah"],
+  videos: ["/", "/dars-syeikhuna"],
+  transcripts: ["/", "/dars-syeikhuna"],
+  podcast: ["/", "/podcast-hikmah"],
+};
+
 function bust(key: SheetKey) {
-  // The data cache is tagged per section; pages that read it re-render on next request.
-  // (No revalidatePath("/", "layout") any more: purging every route at once made each page
-  // re-read all tabs simultaneously and could trip Google's per-minute read quota.)
+  // 1) drop the cached Sheet data for this section (shared by every server instance/device)
   revalidateTag(SHEET_TAGS[key]);
+  // 2) drop the rendered pages that show it, so the next visitor on ANY device gets fresh HTML.
+  //    Cheap: those pages re-read through the single de-duplicated batchGet, not 6 calls each.
+  for (const p of PATHS_FOR[key]) revalidatePath(p);
+  if (key === "videos" || key === "transcripts") revalidatePath("/dars-syeikhuna/watch/[video_id]", "page");
 }
 
 /** Admin "Muat Semula Cache": drop every cached tab + rendered page. */
