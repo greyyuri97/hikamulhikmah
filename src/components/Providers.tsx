@@ -1,10 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export type Theme = "light" | "dark";
 
-/** Older versions stored "sepia"; anything that isn't "dark" becomes the default light theme. */
-export const normalizeTheme = (v: unknown): Theme => (v === "dark" ? "dark" : "light");
 export interface Bookmark {
   id: string;
   kind: "note" | "transcript" | "video" | "podcast";
@@ -16,9 +13,6 @@ export interface Bookmark {
 }
 
 interface Ctx {
-  theme: Theme;
-  setTheme: (t: Theme) => void;
-  toggleTheme: () => void;
   scale: number;
   bumpScale: (d: number) => void;
   bookmarks: Bookmark[];
@@ -49,20 +43,15 @@ const write = (k: string, v: unknown) => {
 };
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeS] = useState<Theme>("light");
   const [scale, setScale] = useState(1);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    setThemeS(normalizeTheme(read<string>("hk-theme", "light")));
     setScale(read<number>("hk-scale", 1));
+    try { localStorage.removeItem("hk-theme"); } catch {} // theme choice no longer exists
     setBookmarks(read<Bookmark[]>("hk-bookmarks", []));
   }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    write("hk-theme", theme);
-  }, [theme]);
   useEffect(() => {
     document.documentElement.style.setProperty("--font-scale", String(scale));
     write("hk-scale", scale);
@@ -80,9 +69,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <C.Provider
       value={{
-        theme,
-        setTheme: setThemeS,
-        toggleTheme: () => setThemeS((t) => (t === "dark" ? "light" : "dark")),
         scale,
         bumpScale,
         bookmarks,

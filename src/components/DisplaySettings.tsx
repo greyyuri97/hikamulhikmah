@@ -4,7 +4,7 @@ import { Type } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "./Providers";
 
-/** Phone-only: text-size controls in one 44px popover (theme has its own header toggle). */
+/** Phone-only: text-size controls in one 44px popover. */
 export default function DisplaySettings() {
   const { scale, bumpScale } = useApp();
   const [open, setOpen] = useState(false);

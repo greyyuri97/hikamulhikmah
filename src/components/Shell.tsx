@@ -10,7 +10,6 @@ import { useApp } from "./Providers";
 import BookmarksDrawer from "./BookmarksDrawer";
 import AppSync from "./AppSync";
 import DisplaySettings from "./DisplaySettings";
-import ThemeToggle from "./ThemeToggle";
 import AdminAccess from "./AdminAccess";
 
 
@@ -44,7 +43,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         {splash && (
           <motion.div
             key="splash"
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#F5F4F0]"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#121519]"
             exit={{ opacity: 0 }}
             transition={{ duration: 0.6, ease: "easeInOut" }}
           >
@@ -92,7 +91,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </div>
             {/* Phone: text-size controls live in one 44px popover */}
             <DisplaySettings />
-            <ThemeToggle />
             <button onClick={() => setDrawerOpen(true)} className="relative grid h-11 w-11 place-items-center rounded-lg text-muted hover:text-accent" aria-label="Simpanan Saya">
               <Bookmark size={18} />
               {bookmarks.length > 0 && (
