@@ -25,6 +25,7 @@ export default function AppSync() {
   const router = useRouter();
   const hiddenAt = useRef<number | null>(null);
   const checking = useRef(false);
+  const dataSeen = useRef<string | null>(null); // content fingerprint this page is showing
 
   useEffect(() => {
     if (!BUILD) return;
@@ -42,7 +43,7 @@ export default function AppSync() {
       checking.current = true;
       try {
         const res = await fetch(`/api/version?t=${Date.now()}`, { cache: "no-store" });
-        const { version } = (await res.json()) as { version?: string };
+        const { version, data } = (await res.json()) as { version?: string; data?: string };
         if (version && version !== "unknown" && version !== BUILD) {
           // A newer deployment is live. Guard against reload loops (e.g. CDN briefly serving old HTML).
           const key = "hk-reloaded-for";
@@ -59,9 +60,13 @@ export default function AppSync() {
           // draft). We try again on their next return to the app.
           if (!already) return;
         }
-        if (reason === "resume") router.refresh(); // same build → just pull fresh content
+        // Same build → pull fresh content only if it actually changed (saves re-downloading the page
+        // on every return to the app over mobile data). Unknown stamp → refresh to be safe.
+        const changed = !data || data === "unknown" || (dataSeen.current !== null && data !== dataSeen.current);
+        if (reason !== "open" && changed) router.refresh();
+        if (data && data !== "unknown") dataSeen.current = data;
       } catch {
-        if (reason === "resume") router.refresh();
+        if (reason === "resume") router.refresh(); // network hiccup: fall back to a plain refresh
       } finally {
         checking.current = false;
       }

@@ -60,7 +60,7 @@ mark { background: color-mix(in srgb, var(--accent-primary) 25%, transparent); c
 .dark-invert { filter: invert(1) hue-rotate(180deg); }
 :root {
   --font-amiri: "Amiri";
-  --font-ruqaa: "Aref Ruqaa";
+  --font-ruqaa: "Amiri"; /* text-logo fallback only; the real logo is an image */
   --font-sans: "Inter";
   --font-serif: "Lora";
 }

@@ -58,3 +58,12 @@ export function sourceLabel(url: string): string {
     return "Pautan";
   }
 }
+
+/**
+ * Ask Google for a resized copy instead of the original photo (often 2–5 MB from a phone).
+ * lh3 supports a "=w<width>" suffix; other hosts are returned unchanged.
+ */
+export function sizedImage(url: string, width: number): string {
+  const m = url.match(/^https:\/\/lh3\.googleusercontent\.com\/d\/([\w-]+)(?:=[^/?#]*)?$/);
+  return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w${Math.round(width)}` : url;
+}

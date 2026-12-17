@@ -1,6 +1,6 @@
 "use client";
 import { CheckCircle2, ExternalLink, ImageIcon, Link2, XCircle } from "lucide-react";
-import { parseImageLink, parseSourceLink, sourceLabel } from "@/lib/mediaLinks";
+import { parseImageLink, parseSourceLink, sizedImage, sourceLabel } from "@/lib/mediaLinks";
 
 /**
  * Optional image + original-post fields with live validation/preview (admin form & inline edit).
@@ -22,7 +22,7 @@ export default function NoteMediaFields({
         {img && (
           <span className="mt-1.5 flex min-w-0 items-center gap-2 rounded-lg bg-accent/5 p-2 text-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.url} alt="" referrerPolicy="no-referrer" className="h-14 w-20 shrink-0 rounded-md border border-line bg-paper object-cover" />
+            <img src={sizedImage(img.url, 240)} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-14 w-20 shrink-0 rounded-md border border-line bg-paper object-cover" />
             <span className="min-w-0">
               <span className="flex items-center gap-1 font-semibold text-accent"><CheckCircle2 size={13} /> {img.kind === "drive" ? "Google Drive → imej terus" : "URL imej"}</span>
               <span className="block truncate text-muted">{img.url}</span>

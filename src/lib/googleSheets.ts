@@ -683,3 +683,20 @@ export async function runHealthClean(): Promise<HealthReport> {
     return report;
   });
 }
+
+/**
+ * Short fingerprint of all cached content. Recomputed only when a section tag is invalidated
+ * (admin write / cache refresh) or every 10 minutes (so hand edits in the Sheet are picked up as
+ * the tabs revalidate). Built from the cached tab entries — no Google call of its own.
+ * Clients compare it to decide whether a "return to the app" refresh is needed at all.
+ */
+export const getDataStamp = unstable_cache(
+  async () => {
+    if (!sheetsConfigured()) return "demo";
+    const packed = await Promise.all(ALL_KEYS.map((k) => tabCache[k]()));
+    const { createHash } = await import("crypto");
+    return createHash("sha1").update(packed.join("|")).digest("base64url").slice(0, 12);
+  },
+  ["data-stamp", CACHE_VERSION],
+  { tags: [...ALL_KEYS.map((k) => SHEET_TAGS[k]), "all"], revalidate: 600 },
+);

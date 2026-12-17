@@ -1,4 +1,14 @@
 import type { Metadata, Viewport } from "next";
+// Fonts are self-hosted (served from this app's own /_next/static, cached as immutable): no
+// render-blocking request to Google, no extra connections. Each file declares unicode-range
+// subsets, so a phone only downloads the Arabic/Latin parts it actually renders.
+import "@fontsource/amiri/400.css";
+import "@fontsource/amiri/700.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/lora/500.css";
+import "@fontsource/lora/600.css";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import Shell from "@/components/Shell";
@@ -25,13 +35,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ms" suppressHydrationWarning>
       <head>
         <ThemeScript />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Inter:wght@400;500;600&family=Lora:wght@500;600&display=swap"
-        />
       </head>
       <body className="font-sans antialiased">
         <Providers>
