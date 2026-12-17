@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ContinueCard from "@/components/ContinueCard";
-import GlobalSearch, { type SearchItem } from "@/components/GlobalSearch";
-import { getNotes, getPodcasts, getTranscripts, getVideos } from "@/lib/googleSheets";
+import GlobalSearch from "@/components/GlobalSearch";
+import { getNotes, getPodcasts, getVideos } from "@/lib/googleSheets";
 import { NOTE_SECTIONS } from "@/lib/sections";
 import { NAV } from "@/components/nav";
 import { dateValue, formatDateMs } from "@/lib/utils";
@@ -10,28 +10,14 @@ import { dateValue, formatDateMs } from "@/lib/utils";
 export const revalidate = 600;
 
 export default async function Home() {
-  const [bukhari, muslim, fawaid, videos, transcripts, podcasts] = await Promise.all([
-    getNotes("bukhari"), getNotes("muslim"), getNotes("fawaid"), getVideos(), getTranscripts(), getPodcasts(),
+  // Only what Home shows (counts + 4 latest). Search runs on the server via /api/search, so the
+  // full text of every note is no longer shipped to every visitor.
+  const [bukhari, muslim, fawaid, videos, podcasts] = await Promise.all([
+    getNotes("bukhari"), getNotes("muslim"), getNotes("fawaid"), getVideos(), getPodcasts(),
   ]);
-  const vmap = new Map(videos.map((v) => [v.video_id, v]));
   const noteSets = [
     [NOTE_SECTIONS.bukhari, bukhari], [NOTE_SECTIONS.muslim, muslim], [NOTE_SECTIONS.fawaid, fawaid],
   ] as const;
-
-  const items: SearchItem[] = [
-    ...noteSets.flatMap(([s, list]) =>
-      list.map((n) => ({ section: s.title, title: `Tarikh: ${formatDateMs(n.date)}`, text: n.content, href: `${s.href}#${n.note_id}` })),
-    ),
-    ...videos.map((v) => ({ section: "Dars Syeikhuna — Video", title: v.title_malay, text: `${v.title_arabic} ${v.series_name} ${v.category}`, href: `/dars-syeikhuna/watch/${v.video_id}` })),
-    ...transcripts.map((t) => ({
-      section: "Dars Syeikhuna — Transkrip",
-      title: vmap.get(t.video_id)?.title_malay ?? "Transkrip",
-      text: `${t.malay_translation} ${t.arabic_text}`,
-      href: `/dars-syeikhuna/watch/${t.video_id}?t=${t.time_seconds}`,
-      badge: t.time_display,
-    })),
-    ...podcasts.map((p) => ({ section: "Podcast Hikmah", title: p.title, text: p.title, href: `https://www.youtube.com/watch?v=${p.youtube_id}` })),
-  ];
 
   const latest = [
     ...noteSets.flatMap(([s, list]) => list.map((n) => ({ section: s.title, title: n.content.split("\n")[0].slice(0, 110), date: n.date, href: `${s.href}#${n.note_id}` }))),
@@ -53,7 +39,7 @@ export default async function Home() {
         <p className="mx-auto mt-1 max-w-xl text-sm text-muted">Himpunan nota pengajian, dars video bertranskrip dwi-bahasa dan podcast hikmah — terbuka untuk semua.</p>
       </section>
       <div className="space-y-3">
-        <GlobalSearch items={items} />
+        <GlobalSearch />
         <ContinueCard />
       </div>
 

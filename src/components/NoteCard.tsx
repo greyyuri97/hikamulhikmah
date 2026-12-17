@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, ChevronDown, ExternalLink, Pencil, Save, X } from "lucide-react";
 import CopyButton from "./CopyButton";
@@ -16,7 +16,7 @@ import { sourceLabel } from "@/lib/mediaLinks";
 
 const COLLAPSED = 7.2; // ~4 lines at leading-7 (rem)
 
-export default function NoteCard({
+function NoteCard({
   note, sectionKey, sectionTitle, href, admin, highlight,
 }: { note: Note; sectionKey: string; sectionTitle: string; href: string; admin: boolean; highlight?: string }) {
   const [open, setOpen] = useState(false);
@@ -50,7 +50,7 @@ export default function NoteCard({
   };
 
   return (
-    <motion.article layout="position" id={note.note_id} className="card scroll-mt-24 p-4 sm:p-5">
+    <article id={note.note_id} className="card scroll-mt-36 p-4 [contain-intrinsic-size:auto_320px] [content-visibility:auto] sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
           <CalendarDays size={13} /> <time dateTime={isoDate || undefined}>{nice}</time>
@@ -110,9 +110,12 @@ export default function NoteCard({
           )}
         </>
       )}
-    </motion.article>
+    </article>
   );
 }
+
+/** Memoised: typing in the search box re-renders the list view, but unchanged cards are skipped. */
+export default memo(NoteCard);
 
 export function Highlighted({ text, q }: { text: string; q?: string }) {
   if (!q || q.trim().length < 2) return <>{text}</>;

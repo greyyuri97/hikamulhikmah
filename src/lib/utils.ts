@@ -125,3 +125,8 @@ export function normalize(s: string) {
     .normalize("NFKD")
     .replace(/[ً-ٰٟ]/g, ""); // strip Arabic harakat for search
 }
+
+/** "Nov 2026" — the label used by the month filter pills. */
+export function monthKey(d: Date): string {
+  return `${BULAN[d.getMonth()]} ${d.getFullYear()}`;
+}

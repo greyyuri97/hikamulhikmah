@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useExitAdmin } from "@/lib/adminClient";
+import { hasAdminHint } from "@/lib/useIsAdmin";
 
 /** Discreet footer entry point to /admin — needed when installed as a PWA (no address bar). */
 export default function AdminAccess() {
@@ -19,6 +20,7 @@ export default function AdminAccess() {
   const { exit, leaving } = useExitAdmin(useCallback(() => setAdmin(false), []));
 
   useEffect(() => {
+    if (!hasAdminHint()) { setAdmin(false); return; } // normal visitors: no request
     fetch("/api/admin/status", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => setAdmin(Boolean(d.admin)))

@@ -1,9 +1,10 @@
 import "server-only";
 import { google, sheets_v4 } from "googleapis";
 import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
+import { deflateRawSync, inflateRawSync } from "zlib";
 import { SHEETS, SHEET_TAGS, type SheetKey } from "./sections";
 import type { DarsVideo, Note, Podcast, TranscriptRow } from "./types";
-import { formatTime } from "./utils";
+import { dateValue, formatDateMs, formatTime, monthKey, normalize } from "./utils";
 
 let client: sheets_v4.Sheets | null = null;
 
@@ -29,7 +30,7 @@ const SHEET_ID = () => process.env.GOOGLE_SHEET_ID as string;
 type Row = Record<string, string> & { _row: string };
 
 const ALL_KEYS = Object.keys(SHEETS) as SheetKey[];
-const CACHE_VERSION = "v2"; // bump to orphan any poisoned cache entries from older deployments
+const CACHE_VERSION = "v3"; // bump to orphan any poisoned cache entries from older deployments
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -116,32 +117,67 @@ async function readAllRaw(): Promise<Record<SheetKey, Row[]>> {
  * instance has seen; with no snapshot at all we rethrow so ISR keeps serving the previous good page
  * instead of caching an empty one.
  */
-const cachedAll = unstable_cache(readAllRaw, ["sheets-all", CACHE_VERSION], {
-  tags: [...ALL_KEYS.map((k) => SHEET_TAGS[k]), "all"],
-  revalidate: 600,
-});
-let lastGood: Record<SheetKey, Row[]> | null = null;
+/* ---------------------------------------------------------------------------------------------
+ * Cache layout (Phase 1 perf):
+ * - ONE Google call (values.batchGet) still fetches every tab, shared by concurrent cache misses.
+ * - Each tab is stored as its OWN data-cache entry, compressed (deflate + base64). The Next/Vercel
+ *   data cache silently refuses entries over 2 MB; one combined entry was already ~1 MB, so growth
+ *   would have disabled caching and sent every request to Google (→ quota errors, "0 entri").
+ *   Compressed per-tab entries are ~4x smaller and only the tabs a page needs are read.
+ * - Reads throw on failure (never cache empty); last good rows per tab are served if a refresh fails.
+ * ------------------------------------------------------------------------------------------- */
+const MAX_ENTRY_BYTES = 1_800_000;
 
-/**
- * In-flight de-duplication: a page asks for several sections at once (Promise.all), and right after
- * a cache invalidation each of those would miss and fire its own batchGet. Sharing one pending
- * promise per server instance turns 5–10 simultaneous API calls into 1.
- */
-let inflight: Promise<Record<SheetKey, Row[]>> | null = null;
-function loadAll() {
-  if (!inflight) inflight = cachedAll().finally(() => { inflight = null; });
-  return inflight;
+let freshInflight: Promise<Record<SheetKey, Row[]>> | null = null;
+/** One batchGet shared by every tab that misses within the same few seconds. */
+function fetchAllShared(): Promise<Record<SheetKey, Row[]>> {
+  if (!freshInflight) {
+    freshInflight = readAllRaw();
+    const clear = () => setTimeout(() => { freshInflight = null; }, 3000);
+    freshInflight.then(clear, clear);
+  }
+  return freshInflight;
 }
 
+function pack(rows: Row[]): string {
+  const packed = deflateRawSync(Buffer.from(JSON.stringify(rows))).toString("base64");
+  if (packed.length > MAX_ENTRY_BYTES) {
+    console.error(`[sheets] cache entry ${packed.length} B is near the 2 MB data-cache limit — split this tab`);
+  }
+  return packed;
+}
+const unpackMemo = new Map<SheetKey, { packed: string; rows: Row[] }>();
+function unpack(key: SheetKey, packed: string): Row[] {
+  const m = unpackMemo.get(key);
+  if (m && m.packed === packed) return m.rows; // same entry → reuse the parsed rows (and their identity)
+  const rows = JSON.parse(inflateRawSync(Buffer.from(packed, "base64")).toString("utf8")) as Row[];
+  unpackMemo.set(key, { packed, rows });
+  return rows;
+}
+
+const tabCache = Object.fromEntries(
+  ALL_KEYS.map((k) => [
+    k,
+    unstable_cache(async () => pack((await fetchAllShared())[k]), ["sheet-tab", k, CACHE_VERSION], {
+      tags: [SHEET_TAGS[k], "all"],
+      revalidate: 600,
+    }),
+  ]),
+) as Record<SheetKey, () => Promise<string>>;
+
+const lastGood = new Map<SheetKey, Row[]>();
+
 async function cachedRead(key: SheetKey): Promise<Row[]> {
+  if (!sheetsConfigured()) return readSheetRaw(key); // demo / unconfigured
   try {
-    const all = await loadAll();
-    lastGood = all;
-    return all[key];
+    const rows = unpack(key, await tabCache[key]());
+    lastGood.set(key, rows);
+    return rows;
   } catch (e) {
-    if (lastGood) {
+    const prev = lastGood.get(key);
+    if (prev) {
       console.warn(`[sheets] serving last good snapshot for ${key} after read error`);
-      return lastGood[key];
+      return prev;
     }
     throw e;
   }
@@ -149,8 +185,34 @@ async function cachedRead(key: SheetKey): Promise<Row[]> {
 
 export type WithRow<T> = T & { _row: number };
 
-export async function getNotes(key: "bukhari" | "muslim" | "fawaid"): Promise<WithRow<Note>[]> {
+export type NoteKey = "bukhari" | "muslim" | "fawaid";
+
+/**
+ * Notes sorted newest-first plus their search-ready (normalised) text, memoised on the cached
+ * rows' identity — so sorting and normalising 800k characters happens once per data change, not
+ * once per request or per keystroke.
+ */
+export interface IndexedNotes { notes: WithRow<Note>[]; norm: string[]; monthOf: string[] }
+const indexMemo = new WeakMap<Row[], IndexedNotes>();
+export async function getIndexedNotes(key: NoteKey): Promise<IndexedNotes> {
   const rows = await cachedRead(key);
+  const hit = indexMemo.get(rows);
+  if (hit) return hit;
+  const notes = mapNotes(rows).sort((a, b) => dateValue(b.date) - dateValue(a.date));
+  const idx: IndexedNotes = {
+    notes,
+    norm: notes.map((n) => normalize(`${n.content} ${n.date} ${formatDateMs(n.date)}`)),
+    monthOf: notes.map((n) => { const v = dateValue(n.date); return v ? monthKey(new Date(v)) : ""; }),
+  };
+  indexMemo.set(rows, idx);
+  return idx;
+}
+
+export async function getNotes(key: NoteKey): Promise<WithRow<Note>[]> {
+  return mapNotes(await cachedRead(key));
+}
+
+function mapNotes(rows: Row[]): WithRow<Note>[] {
   // Skip rows without content or id (half-filled rows typed manually in the Sheet).
   return rows
     .filter((r) => r.content?.trim())

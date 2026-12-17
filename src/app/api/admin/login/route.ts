@@ -40,6 +40,8 @@ export async function POST(req: Request) {
   clear(`login:${ip}`);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(ADMIN_COOKIE, createToken(), COOKIE_OPTS);
+  // Readable hint (not a credential): lets public pages skip /api/admin/status for normal visitors.
+  res.cookies.set("hk_admin_hint", "1", { path: "/", sameSite: "lax", secure: COOKIE_OPTS.secure, maxAge: COOKIE_OPTS.maxAge });
   res.headers.set("cache-control", "no-store");
   return res;
 }

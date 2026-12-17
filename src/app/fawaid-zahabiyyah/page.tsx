@@ -1,23 +1,14 @@
 import KitabNotesView from "@/components/KitabNotesView";
-import { getNotes } from "@/lib/googleSheets";
-import { isAdmin } from "@/lib/auth";
+import { noteMonths, queryNotes } from "@/lib/notesQuery";
 import { NOTE_SECTIONS } from "@/lib/sections";
 
 const S = NOTE_SECTIONS.fawaid;
 export const metadata = { title: S.title };
+// Static + ISR: no cookies read here (admin is detected in the browser), so the page is served
+// from cache and only the newest 12 notes travel; admin writes revalidate this path immediately.
 export const revalidate = 600;
 
 export default async function Page() {
-  const [notes, admin] = await Promise.all([getNotes("fawaid"), isAdmin()]);
-  return (
-    <KitabNotesView
-      notes={notes.map(({ _row, ...n }) => n)}
-      sectionKey={S.key}
-      title={S.title}
-      arabic={S.arabic}
-      blurb={S.blurb}
-      href={S.href}
-      admin={admin}
-    />
-  );
+  const [initial, months] = await Promise.all([queryNotes("fawaid"), noteMonths("fawaid")]);
+  return <KitabNotesView initial={initial} months={months} sectionKey={S.key} title={S.title} arabic={S.arabic} blurb={S.blurb} href={S.href} />;
 }
