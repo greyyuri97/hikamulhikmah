@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Database, RefreshCw, Stethoscope } from "lucide-react";
+import { LogOut, Database, RefreshCw, Stethoscope, Link2, Check } from "lucide-react";
+import { copyText } from "@/components/CopyButton";
 import { useExitAdmin } from "@/lib/adminClient";
 import type { DarsVideo, Note, Podcast } from "@/lib/types";
 import { NOTE_SECTIONS } from "@/lib/sections";
@@ -43,7 +44,8 @@ export default function AdminDashboard({ data, configured }: { data: Data; confi
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-serif text-2xl font-semibold">Pusat Kawalan Admin</h1>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <CopyAppLink />
           <button className="btn-ghost border border-line" title="Paksa semua seksyen membaca semula Google Sheet" onClick={async () => {
             const r = await runExclusive(() => refreshCache());
             setMsg(r.ok ? "✓ Cache dimuat semula — data terkini dari Google Sheet" : r.error);
@@ -87,5 +89,24 @@ export default function AdminDashboard({ data, configured }: { data: Data; confi
       {FEATURES.dars && tab === "dars" && <DarsGenerator videos={data.videos} />}
       {tab === "podcast" && <PodcastAdmin podcasts={data.podcasts} />}
     </div>
+  );
+}
+
+function CopyAppLink() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn-ghost border border-line"
+      title="Salin pautan awam aplikasi untuk dikongsi"
+      aria-live="polite"
+      onClick={async () => {
+        await copyText(window.location.origin + "/");
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+    >
+      {copied ? <Check size={14} /> : <Link2 size={14} />} {copied ? "✓ Pautan Disalin" : "Salin Pautan App"}
+    </button>
   );
 }
