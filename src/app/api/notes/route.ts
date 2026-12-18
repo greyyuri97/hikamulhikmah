@@ -4,7 +4,7 @@ import type { NoteKey } from "@/lib/googleSheets";
 
 export const dynamic = "force-dynamic";
 const KEYS: NoteKey[] = ["bukhari", "muslim", "fawaid"];
-const headers = { "cache-control": "no-store" };
+const headers = { "cache-control": "no-store, no-cache, max-age=0, must-revalidate" };
 
 /** GET /api/notes?section=bukhari&offset=12&q=…&month=Nov%202026&from=…&to=…  |  &id=<note_id> */
 export async function GET(req: Request) {

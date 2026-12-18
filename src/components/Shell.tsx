@@ -13,7 +13,7 @@ import DisplaySettings from "./DisplaySettings";
 import AdminAccess from "./AdminAccess";
 
 
-export default function Shell({ children }: { children: React.ReactNode }) {
+export default function Shell({ children, dataStamp }: { children: React.ReactNode; dataStamp?: string }) {
   const pathname = usePathname();
   const { bumpScale, bookmarks, setDrawerOpen } = useApp();
   const [splash, setSplash] = useState(false);
@@ -130,7 +130,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
       <BookmarksDrawer />
-      <AppSync />
+      <AppSync dataStamp={dataStamp} />
     </LayoutGroup>
   );
 }

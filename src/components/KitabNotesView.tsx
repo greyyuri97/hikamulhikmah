@@ -6,6 +6,7 @@ import { useIsAdmin } from "@/lib/useIsAdmin";
 import type { Note } from "@/lib/types";
 
 interface Page { items: Note[]; total: number; nextOffset: number | null }
+const PAGE = 12; // matches PAGE_SIZE in src/lib/notesQuery.ts
 
 /**
  * Notes section (Bukhari / Muslim / Fawaid).
@@ -79,9 +80,20 @@ export default function KitabNotesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, month, from, to]);
 
-  // Fresh server data after router.refresh() (AppSync / admin edit) → reset the unfiltered list.
+  // Fresh server data after router.refresh() (AppSync / admin edit): replace the first page with
+  // the new one but KEEP notes already loaded further down, so a reader deep in the list is not
+  // thrown back to the top. (Notes beyond page 1 refresh when they are next loaded.)
+  const firstInitial = useRef(true);
   useEffect(() => {
-    if (!filtered) { setItems(initial.items); setTotal(initial.total); setNext(initial.nextOffset); }
+    if (firstInitial.current) { firstInitial.current = false; return; }
+    if (filtered) return;
+    setItems((prev) => {
+      const head = new Set(initial.items.map((n) => n.note_id));
+      const tail = prev.slice(PAGE).filter((n) => !head.has(n.note_id));
+      return [...initial.items, ...tail];
+    });
+    setTotal(initial.total);
+    setNext((prev) => (prev === null ? null : Math.max(initial.nextOffset ?? 0, prev)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
 

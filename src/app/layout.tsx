@@ -13,6 +13,7 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 import Shell from "@/components/Shell";
 import ThemeScript from "@/components/ThemeScript";
+import { getDataStamp } from "@/lib/googleSheets";
 
 export const metadata: Metadata = {
   title: { default: "حِكَمُ الحِكْمَةِ | Intisari Kebijaksanaan", template: "%s | حِكَمُ الحِكْمَةِ" },
@@ -30,7 +31,11 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Content fingerprint this HTML was rendered from. AppSync compares it with /api/version, so a
+  // page restored from the offline cache / back-forward cache / an older ISR copy refreshes itself.
+  let dataStamp = "unknown";
+  try { dataStamp = await getDataStamp(); } catch { /* never block rendering on the check */ }
   return (
     <html lang="ms" suppressHydrationWarning>
       <head>
@@ -38,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="font-sans antialiased">
         <Providers>
-          <Shell>{children}</Shell>
+          <Shell dataStamp={dataStamp}>{children}</Shell>
         </Providers>
         <script
           dangerouslySetInnerHTML={{

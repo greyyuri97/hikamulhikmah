@@ -127,6 +127,7 @@ async function readAllRaw(): Promise<Record<SheetKey, Row[]>> {
  * - Reads throw on failure (never cache empty); last good rows per tab are served if a refresh fails.
  * ------------------------------------------------------------------------------------------- */
 const MAX_ENTRY_BYTES = 1_800_000;
+const NOTE_TAB_KEYS: SheetKey[] = ["bukhari", "muslim", "fawaid"];
 
 let freshInflight: Promise<Record<SheetKey, Row[]>> | null = null;
 /** One batchGet shared by every tab that misses within the same few seconds. */
@@ -159,7 +160,7 @@ const tabCache = Object.fromEntries(
   ALL_KEYS.map((k) => [
     k,
     unstable_cache(async () => pack((await fetchAllShared())[k]), ["sheet-tab", k, CACHE_VERSION], {
-      tags: [SHEET_TAGS[k], "all"],
+      tags: [SHEET_TAGS[k], ...(NOTE_TAB_KEYS.includes(k) ? ["all-notes"] : []), "all"],
       revalidate: 600,
     }),
   ]),
@@ -286,18 +287,28 @@ const PATHS_FOR: Record<SheetKey, string[]> = {
   podcast: ["/", "/podcast-hikmah"],
 };
 
+/**
+ * Called after EVERY admin write (append / update / delete / id backfill). In one step it:
+ * 1) drops the cached Sheet data for that section on every server instance (data-cache tags:
+ *    the section tag, plus "all-notes" for Bukhari/Muslim/Fawaid);
+ * 2) drops the data stamp (it carries every section tag), so /api/version reports the new
+ *    content state on the very next request — that is what makes open devices refresh;
+ * 3) drops the rendered pages that show the section (Home + the section page; Dars also its
+ *    watch pages) and the /api/version route, so the next visitor on ANY device gets fresh HTML.
+ */
 function bust(key: SheetKey) {
-  // 1) drop the cached Sheet data for this section (shared by every server instance/device)
   revalidateTag(SHEET_TAGS[key]);
-  // 2) drop the rendered pages that show it, so the next visitor on ANY device gets fresh HTML.
-  //    Cheap: those pages re-read through the single de-duplicated batchGet, not 6 calls each.
+  if (NOTE_TAB_KEYS.includes(key)) revalidateTag("all-notes");
   for (const p of PATHS_FOR[key]) revalidatePath(p);
   if (key === "videos" || key === "transcripts") revalidatePath("/dars-syeikhuna/watch/[video_id]", "page");
+  revalidatePath("/api/version");
 }
 
 /** Admin "Muat Semula Cache": drop every cached tab + rendered page. */
 export function revalidateEverything() {
   for (const k of ALL_KEYS) revalidateTag(SHEET_TAGS[k]);
+  revalidateTag("all-notes");
+  revalidatePath("/api/version");
   revalidateTag("all");
   revalidatePath("/", "layout");
 }
@@ -698,5 +709,5 @@ export const getDataStamp = unstable_cache(
     return createHash("sha1").update(packed.join("|")).digest("base64url").slice(0, 12);
   },
   ["data-stamp", CACHE_VERSION],
-  { tags: [...ALL_KEYS.map((k) => SHEET_TAGS[k]), "all"], revalidate: 600 },
+  { tags: [...ALL_KEYS.map((k) => SHEET_TAGS[k]), "all-notes", "all"], revalidate: 600 },
 );
