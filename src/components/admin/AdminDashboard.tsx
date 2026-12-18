@@ -5,6 +5,7 @@ import { LogOut, Database, RefreshCw, Stethoscope } from "lucide-react";
 import { useExitAdmin } from "@/lib/adminClient";
 import type { DarsVideo, Note, Podcast } from "@/lib/types";
 import { NOTE_SECTIONS } from "@/lib/sections";
+import { FEATURES } from "@/lib/features";
 import { refreshCache, setupTabs, syncIds } from "@/lib/actions";
 import { runExclusive } from "@/lib/adminClient";
 import NotesAdmin from "./NotesAdmin";
@@ -12,16 +13,18 @@ import DarsGenerator from "./DarsGenerator";
 import PodcastAdmin from "./PodcastAdmin";
 
 type Data = { bukhari: Note[]; muslim: Note[]; fawaid: Note[]; videos: DarsVideo[]; podcasts: Podcast[] };
-const TABS = [
+const ALL_TABS = [
   { k: "bukhari", label: "Bukhari" },
   { k: "muslim", label: "Muslim" },
   { k: "fawaid", label: "Fawaid" },
   { k: "dars", label: "Dars Syeikhuna" },
   { k: "podcast", label: "Podcast" },
 ] as const;
+// Dars Syeikhuna tab is hidden while the section is dormant (src/lib/features.ts).
+const TABS = ALL_TABS.filter((t) => FEATURES.dars || t.k !== "dars");
 
 export default function AdminDashboard({ data, configured }: { data: Data; configured: boolean }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["k"]>("bukhari");
+  const [tab, setTab] = useState<(typeof ALL_TABS)[number]["k"]>("bukhari");
   const [msg, setMsg] = useState("");
   const router = useRouter();
   const { exit, leaving } = useExitAdmin();
@@ -72,16 +75,16 @@ export default function AdminDashboard({ data, configured }: { data: Data; confi
       {!configured && <p className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">Google Sheets belum dikonfigurasi. Isi <code>.env.local</code> (lihat README).</p>}
       {msg && <p className="mb-4 rounded-lg bg-accent/10 p-3 text-sm text-accent">{msg}</p>}
 
-      <div className="mb-5 grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1 sm:flex" role="tablist">
+      <div className={`mb-5 grid ${FEATURES.dars ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl border border-line bg-surface p-1 sm:flex`} role="tablist">
         {TABS.map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={tab === t.k} className={`min-h-[44px] whitespace-nowrap rounded-lg px-3 py-2 text-sm sm:px-4 ${t.k === "dars" ? "col-span-2" : ""} ${tab === t.k ? "bg-accent font-semibold text-white" : "text-muted hover:text-ink"}`}>{t.label}</button>
+          <button key={t.k} onClick={() => setTab(t.k)} role="tab" aria-selected={tab === t.k} className={`min-h-[44px] whitespace-nowrap rounded-lg px-3 py-2 text-sm sm:px-4 ${FEATURES.dars && t.k === "dars" ? "col-span-2" : ""} ${tab === t.k ? "bg-accent font-semibold text-white" : "text-muted hover:text-ink"}`}>{t.label}</button>
         ))}
       </div>
 
       {(tab === "bukhari" || tab === "muslim" || tab === "fawaid") && (
         <NotesAdmin key={tab} sectionKey={tab} title={NOTE_SECTIONS[tab].title} notes={data[tab]} />
       )}
-      {tab === "dars" && <DarsGenerator videos={data.videos} />}
+      {FEATURES.dars && tab === "dars" && <DarsGenerator videos={data.videos} />}
       {tab === "podcast" && <PodcastAdmin podcasts={data.podcasts} />}
     </div>
   );

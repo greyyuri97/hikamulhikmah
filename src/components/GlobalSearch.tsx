@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import type { SearchGroup } from "@/lib/notesQuery";
+import { FEATURES } from "@/lib/features";
 
 /**
  * Home search across all sections. Runs on the server (/api/search): only snippets travel, typing
@@ -44,7 +45,7 @@ export default function GlobalSearch() {
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={20} />
         <input
           className="input h-14 rounded-2xl pl-12 pr-10 text-base shadow-sm"
-          placeholder="Cari dalam semua nota, video, transkrip & podcast…"
+          placeholder={FEATURES.dars ? "Cari dalam semua nota, video, transkrip & podcast…" : "Cari dalam semua nota & podcast…"}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           enterKeyHint="search"

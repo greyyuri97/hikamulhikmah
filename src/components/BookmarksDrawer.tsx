@@ -3,9 +3,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { Trash2, X } from "lucide-react";
 import { useApp } from "./Providers";
+import { FEATURES } from "@/lib/features";
 
 export default function BookmarksDrawer() {
-  const { drawerOpen, setDrawerOpen, bookmarks, toggleBookmark } = useApp();
+  const { drawerOpen, setDrawerOpen, bookmarks: all, toggleBookmark } = useApp();
+  // Dars video/transcript bookmarks stay saved but are hidden while the section is dormant.
+  const bookmarks = FEATURES.dars ? all : all.filter((b) => b.kind !== "video" && b.kind !== "transcript");
   return (
     <AnimatePresence>
       {drawerOpen && (

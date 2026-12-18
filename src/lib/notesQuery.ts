@@ -1,6 +1,7 @@
 import "server-only";
 import { getIndexedNotes, getPodcasts, getTranscripts, getVideos, type NoteKey } from "./googleSheets";
 import { NOTE_SECTIONS } from "./sections";
+import { FEATURES } from "./features";
 import type { Note } from "./types";
 import { dateValue, formatDateMs, normalize } from "./utils";
 
@@ -81,7 +82,12 @@ export async function globalSearch(raw: string): Promise<SearchGroup[]> {
     if (total) groups.push({ section: s.title, total, hits });
   }
 
-  const [videos, transcripts, podcasts] = await Promise.all([getVideos(), getTranscripts(), getPodcasts()]);
+  // Dars Syeikhuna is dormant: its videos/transcripts are not searched or shown (FEATURES.dars).
+  const [videos, transcripts, podcasts] = await Promise.all([
+    FEATURES.dars ? getVideos() : Promise.resolve([]),
+    FEATURES.dars ? getTranscripts() : Promise.resolve([]),
+    getPodcasts(),
+  ]);
   const vmap = new Map(videos.map((v) => [v.video_id, v]));
   const push = (section: string, list: SearchHit[], total: number) => { if (total) groups.push({ section, total, hits: list.slice(0, PER_GROUP) }); };
 

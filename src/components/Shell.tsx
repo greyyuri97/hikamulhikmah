@@ -120,7 +120,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </motion.main>
 
       <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        <div className="grid grid-cols-6">
+        <div className={`grid ${NAV.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
           {NAV.map(({ href, short, icon: I }) => (
             <Link key={href} href={href} className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] ${active(href) ? "text-accent" : "text-muted"}`}>
               <I size={20} strokeWidth={active(href) ? 2.4 : 1.8} />

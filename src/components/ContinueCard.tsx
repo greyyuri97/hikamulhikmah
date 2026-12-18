@@ -4,10 +4,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { History, PlayCircle, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { dismissLastViewed, readLastViewed, type LastViewed } from "@/lib/progress";
+import { FEATURES } from "@/lib/features";
 
 export default function ContinueCard() {
   const [v, setV] = useState<LastViewed | null>(null);
-  useEffect(() => setV(readLastViewed()), []);
+  // Skip a saved Dars lecture while the Dars section is dormant (its link would 404).
+  useEffect(() => { const last = readLastViewed(); setV(last && (FEATURES.dars || last.kind !== "video") ? last : null); }, []);
   return (
     <AnimatePresence>
       {v && (
